@@ -1,0 +1,17 @@
+{
+  "name": "schema-version",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "ts-node src/index.ts",
+    "typecheck": "tsc --noEmit && npm run typecheck --ws"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@tsconfig/node20": "^20.1.9",
+    "mongodb": "^7.1.0",
+    "ts-node": "^10.9.2"
+  }
+}
