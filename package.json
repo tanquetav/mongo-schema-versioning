@@ -3,15 +3,17 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "ts-node src/index.ts",
-    "typecheck": "tsc --noEmit && npm run typecheck --ws"
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
   },
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
     "@tsconfig/node20": "^20.1.9",
+    "dotenv": "^17.3.1",
     "mongodb": "^7.1.0",
-    "ts-node": "^10.9.2"
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0"
   }
 }
