@@ -8,6 +8,8 @@ import {
     type ContactRepositoryListInput,
 } from './contactRepository';
 import { type ContactDbModel, Contact  } from './contact';
+import { MigrationInteface } from './migration';
+import { ContactMigrationV2ContactObject } from './migration_V2_contact_methods';
 
 export class DatabaseContactRepository extends MongoRepositoryAdapter implements ContactRepository {
     private readonly collectionName: string;
@@ -29,8 +31,7 @@ export class DatabaseContactRepository extends MongoRepositoryAdapter implements
             id: contact._id.toHexString(),
             schema_version: contact.schema_version,
             name: contact.name,
-            home: contact.home,
-            work: contact.work,
+            contact_methods: contact.contact_methods
         });
 
     static readonly mapContactEntityToDbModel = (contact: Contact): ContactDbModel => {
@@ -40,9 +41,26 @@ export class DatabaseContactRepository extends MongoRepositoryAdapter implements
             _id: DatabaseContactRepository.parseObjectId(data.id) ?? new ObjectId(),
             schema_version: data.schema_version,
             name: data.name,
-            home: data.home,
-            work: data.work,
+            contact_methods: data.contact_methods
         };
+    };
+    static migrations: MigrationInteface<ContactDbModel>[] = [
+        new ContactMigrationV2ContactObject()
+    ];
+    upgradeObject = async (contact: ContactDbModel): Promise<{applied:boolean,contact:ContactDbModel}> => {
+        let newContact = contact;
+        let applied = false;
+        for (const mig of DatabaseContactRepository.migrations) {
+            if (mig.shouldApply(contact)) {
+                newContact = await mig.applyTransformation(
+                    await this.getMongoClient(),
+                    this.collectionName,
+                    newContact
+                );
+                applied = true;
+            }
+        }
+        return {applied, contact: newContact};
     };
 
     save = async (contact: Contact): Promise<string> => {
@@ -60,11 +78,15 @@ export class DatabaseContactRepository extends MongoRepositoryAdapter implements
         if (!ObjectId.isValid(contactId)) return undefined;
 
         const client = await this.getMongoClient();
-        const contact = await client
+        let contact = await client
             .db()
             .collection<ContactDbModel>(this.collectionName)
             .findOne({ _id: new ObjectId(contactId) }, { ignoreUndefined: true });
         if (!contact) return undefined;
+        const { applied, contact:newContact } = await this.upgradeObject(contact);
+        if (applied) {
+            contact = newContact;
+        }
         return DatabaseContactRepository.mapContactDbModelToEntity(contact);
     };
 
@@ -91,6 +113,13 @@ export class DatabaseContactRepository extends MongoRepositoryAdapter implements
             .find(filter, { ignoreUndefined: true })
             .toArray();
 
-        return contacts.map(DatabaseContactRepository.mapContactDbModelToEntity)
+        const contactsUpgraded = await Promise.all(
+            contacts.map(async (c: ContactDbModel): Promise<ContactDbModel> => {
+                const { applied, contact } = await this.upgradeObject(c)
+                return contact;
+            })
+        );
+
+        return contactsUpgraded.map(DatabaseContactRepository.mapContactDbModelToEntity)
     };
 }
