@@ -12,6 +12,7 @@
   "dependencies": {
     "@tsconfig/node20": "^20.1.9",
     "dotenv": "^17.3.1",
+    "migrate-mongo": "^14.0.7",
     "mongodb": "^7.1.0",
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0"
